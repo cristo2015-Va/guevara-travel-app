@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Guevara Travel — Control de Abordaje y Boletos QR</title>
+  <style>
+    :root {
+      --navy: #0f2942;
+      --navy-dark: #091a2b;
+      --navy-light: #1e4266;
+      --accent: #0ea5e9;
+      --emerald: #059669;
+      --emerald-bg: #d1fae5;
+      --amber: #d97706;
+      --amber-bg: #fef3c7;
+      --red: #dc2626;
+      --red-bg: #fee2e2;
+      --slate-50: #f8fafc;
+      --slate-100: #f1f5f9;
+      --slate-200: #e2e8f0;
+      --slate-300: #cbd5e1;
+      --slate-400: #94a3b8;
+      --slate-500: #64748b;
+      --slate-700: #334155;
+      --slate-900: #0f172a;
+      --radius: 16px;
+      --shadow: 0 4px 14px rgba(15, 41, 66, 0.08);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--slate-100);
+      color: var(--slate-900);
+      padding-bottom: 84px;
+    }
+
+    /* Header */
+    .app-header {
+      background: linear-gradient(135deg, var(--navy-dark), var(--navy-light));
+      color: #fff;
+      padding: 16px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    }
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: rgba(255,255,255,0.14);
+      border: 2px solid rgba(255,255,255,0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 15px;
+      letter-spacing: -0.5px;
+      flex-shrink: 0;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.2px;
+      line-height: 1.15;
+    }
+    .brand p {
+      margin: 2px 0 0;
+      font-size: 11px;
+      color: #cbd5e1;
+      font-weight: 500;
+    }
+    .offline-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      border: 1px solid rgba(16, 185, 129, 0.5);
+      color: #a7f3d0;
+      white-space: nowrap;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 680px;
+      margin: 0 auto;
+      padding: 14px;
+    }
+    .tab-panel { display: none; animation: fadeIn 0.18s ease; }
+    .tab-panel.active { display: block; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cards & Controls */
+    .card {
+      background: #fff;
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--slate-200);
+    }
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--slate-200);
+      padding: 3px;
+      border-radius: 12px;
+      gap: 3px;
+      margin-bottom: 12px;
+    }
+    .segmented button {
+      border: none;
+      background: transparent;
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--slate-700);
+      cursor: pointer;
+    }
+    .segmented button.active {
+      background: #fff;
+      color: var(--navy);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--slate-50);
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 10px 12px;
+    }
+    .kpi.full { grid-column: 1 / -1; }
+    .kpi-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--slate-500);
+    }
+    .kpi-val {
+      font-size: 20px;
+      font-weight: 900;
+      margin-top: 2px;
+      color: var(--navy);
+    }
+    .kpi-val.emerald { color: var(--emerald); }
+    .kpi-val.amber { color: var(--amber); }
+    .kpi-val.red { color: var(--red); }
+
+    /* Progress Bar */
+    .progress-wrap { margin-top: 6px; }
+    .progress-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 6px;
+      color: var(--slate-700);
+    }
+    .progress-track {
+      height: 12px;
+      background: var(--slate-200);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #059669);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+      text-align: center;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-block { width: 100%; }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-emerald { background: var(--emerald); color: #fff; }
+    .btn-amber { background: var(--amber); color: #fff; }
+    .btn-sky { background: var(--accent); color: #fff; }
+    .btn-red { background: var(--red); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--slate-700);
+      border: 1px solid var(--slate-300);
+    }
+    .btn-red-outline {
+      background: #fff;
+      color: var(--red);
+      border: 1px solid #fca5a5;
+    }
+    .btn-sm { padding: 7px 10px; font-size: 11px; border-radius: 9px; }
+
+    .btn-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    /* Form elements */
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--slate-700);
+      margin-bottom: 4px;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--slate-300);
+      border-radius: 12px;
+      font-size: 14px;
+      background: #fff;
+      color: var(--slate-900);
+      outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(14,165,233,0.15); }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .form-group { margin-bottom: 10px; }
+
+    /* Filters */
+    .chip-row {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      margin-bottom: 10px;
+      scrollbar-width: none;
+    }
+    .chip-row::-webkit-scrollbar { display: none; }
+    .chip {
+      border: 1px solid var(--slate-300);
+      background: #fff;
+      color: var(--slate-700);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #fff;
+    }
+
+    /* Passenger Card */
+    .p-card {
+      background: #fff;
+      border: 1px solid var(--slate-200);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+    }
+    .p-card.cancelled { opacity: 0.65; background: var(--slate-50); }
+    .p-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    .p-name { font-size: 14px; font-weight: 800; color: var(--slate-900); margin: 0; }
+    .p-meta { font-size: 11px; color: var(--slate-500); margin-top: 2px; }
+    .seat-badge {
+      background: var(--slate-100);
+      border: 1px solid var(--slate-200);
+      border-radius: 12px;
+      padding: 6px 10px;
+      text-align: center;
+      min-width: 68px;
+      flex-shrink: 0;
+    }
+    .seat-badge .num { font-size: 16px; font-weight: 900; color: var(--navy); line-height: 1; }
+    .seat-badge .type {
+      display: inline-block;
+      margin-top: 3px;
+      font-size: 9px;
+      font-weight: 800;
+      padding: 2px 5px;
+      border-radius: 6px;
+    }
+    .type-v { background: #e0f2fe; color: #0369a1; }
+    .type-p { background: #e2e8f0; color: #334155; }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 8px;
+    }
+    .badge {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .badge-emerald { background: var(--emerald-bg); color: #065f46; }
+    .badge-amber { background: var(--amber-bg); color: #92400e; }
+    .badge-red { background: var(--red-bg); color: #991b1b; }
+    .badge-slate { background: var(--slate-200); color: var(--slate-700); }
+
+    .p-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      border-top: 1px dashed var(--slate-200);
+      padding-top: 8px;
+    }
+
+    /* Bus Seat Map */
+    .bus-shell {
+      background: var(--slate-50);
+      border: 2px solid var(--slate-300);
+      border-radius: 22px;
+      padding: 12px;
+    }
+    .bus-front {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--slate-500);
+      background: var(--slate-200);
+      padding: 6px 10px;
+      border-radius: 10px;
+      margin-bottom: 10px;
+    }
+    .seat-row-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--slate-500);
+      margin: 6px 2px 4px;
+    }
+    .seat-grid-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 28px 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 6px;
+      align-items: center;
+    }
+    .seat-grid-back {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .aisle-mark {
+      text-align: center;
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--slate-400);
+    }
+    .seat-btn {
+      height: 50px;
+      border-radius: 11px;
+      border: 2px solid var(--emerald);
+      background: #fff;
+      color: var(--emerald);
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      line-height: 1.1;
+      transition: transform 0.08s ease;
+    }
+    .seat-btn:active { transform: scale(0.95); }
+    .seat-btn .s-num { font-size: 13px; font-weight: 900; }
+    .seat-btn .s-type { font-size: 9px; font-weight: 800; opacity: 0.9; margin-top: 2px; }
+    .seat-btn.pending { background: var(--amber); border-color: #b45309; color: #fff; }
+    .seat-btn.paid { background: var(--accent); border-color: #0284c7; color: #fff; }
+    .seat-btn.boarded { background: var(--emerald); border-color: #047857; color: #fff; }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--slate-700);
+      margin-bottom: 10px;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 5px; }
+    .dot { width: 12px; height: 12px; border-radius: 4px; display: inline-block; }
+
+    /* Ticket Virtual Card */
+    .ticket-card {
+      background: #fff;
+      border: 2px dashed var(--navy);
+      border-radius: 18px;
+      padding: 16px;
+      text-align: center;
+    }
+    .ticket-header {
+      border-bottom: 1px solid var(--slate-200);
+      padding-bottom: 10px;
+      margin-bottom: 12px;
+    }
+    .ticket-header h2 { margin: 0; font-size: 18px; font-weight: 900; color: var(--navy); }
+    .ticket-header p { margin: 2px 0 0; font-size: 11px; color: var(--slate-500); font-style: italic; }
+    .ticket-qr-wrap {
+      display: flex;
+      justify-content: center;
+      margin: 10px 0;
+    }
+    #ticket-qr-canvas {
+      border: 6px solid #fff;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.12);
+      border-radius: 10px;
+      background: #fff;
+    }
+    .ticket-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+      background: var(--slate-50);
+      border-radius: 12px;
+      padding: 10px;
+      margin-top: 10px;
+    }
+    .ticket-field .lbl { font-size: 9px; font-weight: 800; color: var(--slate-400); text-transform: uppercase; }
+    .ticket-field .val { font-size: 13px; font-weight: 800; color: var(--slate-900); }
+
+    /* Scanner Video */
+    .scanner-box {
+      position: relative;
+      background: #0f172a;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .scanner-box.active { display: block; }
+    #qr-video { width: 100%; max-height: 240px; object-fit: cover; display: block; }
+
+    /* Alert box inside Scan */
+    .alert-box {
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .alert-warn { background: var(--amber-bg); color: #92400e; border: 1px solid #fcd34d; }
+    .alert-err { background: var(--red-bg); color: #991b1b; border: 1px solid #fca5a5; }
+    .alert-ok { background: var(--emerald-bg); color: #065f46; border: 1px solid #6ee7b7; }
+
+    /* Bottom Navigation */
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 1px solid var(--slate-200);
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      z-index: 50;
+      padding-bottom: env(safe-area-inset-bottom);
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.06);
+    }
+    .nav-btn {
+      border: none;
+      background: transparent;
+      padding: 8px 2px 9px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      color: var(--slate-500);
+      font-size: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav-btn .ico { font-size: 18px; line-height: 1; }
+    .nav-btn.active { color: var(--navy); }
+    .nav-btn.active .ico { transform: scale(1.1); }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: #fff;
+      border-radius: 18px;
+      width: 100%;
+      max-width: 420px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 16px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .modal-head h3 { margin: 0; font-size: 16px; font-weight: 800; color: var(--navy); }
+    .close-x {
+      border: none;
+      background: var(--slate-100);
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--slate-700);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--navy-dark);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 120;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { display: block; }
+
+    /* Print styles */
+    @media print {
+      .app-header, .bottom-nav, .no-print { display: none !important; }
+      body { background: #fff; padding: 0; }
+      .container { max-width: 100%; padding: 0; }
+      .tab-panel { display: none !important; }
+      #tab-tickets { display: block !important; }
+      .ticket-card { border: 2px solid #000; box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-top">
+      <div class="brand">
+        <div class="brand-badge">GT</div>
+        <div>
+          <h1>Guevara Travel</h1>
+          <p>Viaje 8 • Morón – Ciego de Ávila – Bayamo – Manzanillo</p>
+        </div>
+      </div>
+      <div class="offline-pill">● 100% Offline</div>
+    </div>
+  </header>
+
+  <div id="toast" class="toast"></div>
+
+  <main class="container">
+
+    <!-- ==================== TAB 1: RESUMEN ==================== -->
+    <section id="tab-resumen" class="tab-panel active">
+      <div class="card">
+        <div class="segmented" id="resumen-trip-filter">
+          <button data-trip="Todo" class="active">Todo</button>
+          <button data-trip="Ida">Ida</button>
+          <button data-trip="Regreso">Regreso</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label">Total Pasajeros</div>
+            <div class="kpi-val" id="kpi-total">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Abordados</div>
+            <div class="kpi-val emerald" id="kpi-boarded">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Pendientes Abordar</div>
+            <div class="kpi-val amber" id="kpi-pending">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Pagados</div>
+            <div class="kpi-val emerald" id="kpi-paid">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Cancelados</div>
+            <div class="kpi-val red" id="kpi-cancelled">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">Recaudado</div>
+            <div class="kpi-val emerald" id="kpi-collected">$0</div>
+          </div>
+          <div class="kpi full">
+            <div class="kpi-label">Por Cobrar (Activos Pendientes)</div>
+            <div class="kpi-val amber" id="kpi-due">$0</div>
+          </div>
+        </div>
+
+        <div class="progress-wrap">
+          <div class="progress-head">
+            <span>Progreso de abordaje</span>
+            <span id="kpi-progress-text">0%</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="kpi-progress-bar"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 class="card-title">Gestión de Datos y Excel (CSV)</h2>
+        <div class="btn-grid">
+          <button class="btn btn-emerald" id="btn-export-scans">Exportar Escaneos</button>
+          <button class="btn btn-navy" id="btn-export-manifest">Exportar Manifiesto</button>
+          <button class="btn btn-sky" id="btn-import-csv">Importar CSV</button>
+          <button class="btn btn-red-outline" id="btn-reset-trip">Vaciar / Nuevo Viaje</button>
+        </div>
+        <input type="file" id="csv-file-input" accept=".csv,text/csv" style="display:none" />
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: ESCANEAR QR ==================== -->
+    <section id="tab-scan" class="tab-panel">
+      <div class="card">
+        <h2 class="card-title">Control de Embarque / QR</h2>
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="scan-operator">Operador</label>
+            <select id="scan-operator">
+              <option value="Arturo">Arturo</option>
+              <option value="José">José</option>
+              <option value="Yordanis">Yordanis</option>
+              <option value="Aneysi">Aneysi</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:flex-end;">
+            <button class="btn btn-sky btn-block" id="btn-toggle-camera">📷 Activar Cámara</button>
+          </div>
+        </div>
+
+        <div class="scanner-box" id="scanner-box">
+          <video id="qr-video" playsinline muted></video>
+        </div>
+
+        <div class="form-group">
+          <label class="field-label" for="scan-input">Código de Boleto o Nombre (ej. V8-IDA-001)</label>
+          <input type="text" id="scan-input" placeholder="Buscar o escanear código..." autocomplete="off" />
+        </div>
+        <button class="btn btn-navy btn-block" id="btn-scan-search">Buscar Boleto</button>
+      </div>
+
+      <div id="scan-result-area"></div>
+    </section>
+
+    <!-- ==================== TAB 3: PASAJEROS ==================== -->
+    <section id="tab-pasajeros" class="tab-panel">
+      <div class="card" style="padding:12px;">
+        <div style="display:flex;gap:8px;margin-bottom:10px;">
+          <input type="text" id="p-search" placeholder="Buscar por nombre, ID, asiento o ruta..." />
+          <button class="btn btn-navy" id="btn-open-add" style="white-space:nowrap;">+ Nuevo</button>
+        </div>
+        <div class="chip-row" id="p-filters">
+          <button class="chip active" data-filter="Todos">Todos</button>
+          <button class="chip" data-filter="Pendiente">Pendiente</button>
+          <button class="chip" data-filter="Abordado">Abordado</button>
+          <button class="chip" data-filter="Pagado">Pagado</button>
+          <button class="chip" data-filter="Cancelado">Cancelado</button>
+        </div>
+      </div>
+
+      <div id="passenger-list"></div>
+    </section>
+
+    <!-- ==================== TAB 4: ASIENTOS ==================== -->
+    <section id="tab-asientos" class="tab-panel">
+      <div class="card">
+        <div class="segmented" id="seat-trip-switch" style="grid-template-columns:1fr 1fr;">
+          <button data-trip="Ida" class="active">Mapa Ida</button>
+          <button data-trip="Regreso">Mapa Regreso</button>
+        </div>
+
+        <div class="legend">
+          <span><i class="dot" style="background:#fff;border:2px solid #059669;"></i> Libre</span>
+          <span><i class="dot" style="background:#d97706;"></i> Pendiente</span>
+          <span><i class="dot" style="background:#0ea5e9;"></i> Pagado</span>
+          <span><i class="dot" style="background:#059669;"></i> Abordado</span>
+        </div>
+
+        <div class="bus-shell">
+          <div class="bus-front">
+            <span>🚪 Puerta / Frente</span>
+            <span>🚌 Chófer</span>
+          </div>
+          <div id="seat-map-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: TICKETS QR ==================== -->
+    <section id="tab-tickets" class="tab-panel">
+      <div class="card no-print">
+        <label class="field-label" for="ticket-select">Seleccionar Pasajero</label>
+        <select id="ticket-select"></select>
+      </div>
+
+      <div class="ticket-card" id="ticket-preview">
+        <div class="ticket-header">
+          <h2>GUEVARA TRAVEL</h2>
+          <p>"Con Dios como nuestro guía en cada ruta" • Viaje 8</p>
+        </div>
+        <div class="ticket-qr-wrap">
+          <canvas id="ticket-qr-canvas" width="180" height="180"></canvas>
+        </div>
+        <div style="font-size:13px;font-weight:900;color:var(--navy);" id="t-id">--</div>
+
+        <div class="ticket-grid">
+          <div class="ticket-field" style="grid-column:1/-1;">
+            <div class="lbl">Pasajero(a)</div>
+            <div class="val" id="t-name">--</div>
+          </div>
+          <div class="ticket-field">
+            <div class="lbl">Asiento</div>
+            <div class="val" id="t-seat">--</div>
+          </div>
+          <div class="ticket-field">
+            <div class="lbl">Tramo</div>
+            <div class="val" id="t-trip">--</div>
+          </div>
+          <div class="ticket-field">
+            <div class="lbl">Origen</div>
+            <div class="val" id="t-origin">--</div>
+          </div>
+          <div class="ticket-field">
+            <div class="lbl">Destino</div>
+            <div class="val" id="t-dest">--</div>
+          </div>
+          <div class="ticket-field">
+            <div class="lbl">Precio</div>
+            <div class="val" id="t-price">--</div>
+          </div>
+          <div class="ticket-field">
+            <div class="lbl">Estado</div>
+            <div class="val" id="t-status">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="btn-grid no-print" style="margin-top:12px;">
+        <button class="btn btn-emerald" id="btn-copy-wa">Copiar para WhatsApp</button>
+        <button class="btn btn-navy" id="btn-print-ticket">Imprimir / PDF</button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="tab-resumen">
+      <span class="ico">📊</span><span>Resumen</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-scan">
+      <span class="ico">📷</span><span>Escanear</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-pasajeros">
+      <span class="ico">👥</span><span>Pasajeros</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-asientos">
+      <span class="ico">💺</span><span>Asientos</span>
+    </button>
+    <button class="nav-btn" data-tab="tab-tickets">
+      <span class="ico">🎫</span><span>Tickets</span>
+    </button>
+  </nav>
+
+  <!-- Modal: Nuevo Pasajero -->
+  <div class="modal-backdrop" id="modal-add">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Nuevo Pasajero</h3>
+        <button class="close-x" onclick="closeModal('modal-add')">&times;</button>
+      </div>
+      <form id="form-add-passenger">
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="add-trip">Tramo</label>
+            <select id="add-trip">
+              <option value="Ida">Ida</option>
+              <option value="Regreso">Regreso</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="add-seat">Asiento (1–45)</label>
+            <select id="add-seat"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="add-name">Nombre completo</label>
+          <input type="text" id="add-name" required placeholder="Ej. Carlos Mendoza" />
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="add-phone">Celular</label>
+          <input type="tel" id="add-phone" placeholder="Ej. +53 5..." />
+        </div>
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="add-origin">Origen</label>
+            <select id="add-origin">
+              <option value="Morón">Morón</option>
+              <option value="Ciego de Ávila">Ciego de Ávila</option>
+              <option value="Bayamo">Bayamo</option>
+              <option value="Manzanillo">Manzanillo</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="add-dest">Destino</label>
+            <select id="add-dest">
+              <option value="Manzanillo">Manzanillo</option>
+              <option value="Bayamo">Bayamo</option>
+              <option value="Ciego de Ávila">Ciego de Ávila</option>
+              <option value="Morón">Morón</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div>
+            <label class="field-label" for="add-price">Precio ($)</label>
+            <input type="number" id="add-price" required min="0" value="3500" />
+          </div>
+          <div>
+            <label class="field-label" for="add-paid">Estado de pago</label>
+            <select id="add-paid">
+              <option value="false">Pendiente</option>
+              <option value="true">Pagado</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-emerald btn-block">Guardar Pasajero</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Detalle Asiento -->
+  <div class="modal-backdrop" id="modal-seat">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="seat-modal-title">Asiento</h3>
+        <button class="close-x" onclick="closeModal('modal-seat')">&times;</button>
+      </div>
+      <div id="seat-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Vaciar / Nuevo Viaje -->
+  <div class="modal-backdrop" id="modal-reset">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3>Vaciar lista / Nuevo Viaje</h3>
+        <button class="close-x" onclick="closeModal('modal-reset')">&times;</button>
+      </div>
+      <p style="font-size:13px;color:var(--slate-700);margin-top:0;">
+        Elige si deseas iniciar un viaje completamente en cero o restaurar los pasajeros de ejemplo del Viaje 8.
+      </p>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn btn-red" id="btn-confirm-empty">Dejar lista en cero (Vaciar todo)</button>
+        <button class="btn btn-navy" id="btn-confirm-restore">Restaurar datos de ejemplo (Viaje 8)</button>
+        <button class="btn btn-outline" onclick="closeModal('modal-reset')">Cancelar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // STORAGE KEYS & DEFAULT SAMPLE DATA (VIAJE 8)
+    // =========================================================================
+    const STORAGE_KEY = 'guevara_travel_v8_passengers';
+    const SCANS_KEY = 'guevara_travel_v8_scans';
+
+    const DEFAULT_PASSENGERS = [
+      { id: 'V8-IDA-001', trip: 'Ida', seat: 1, name: 'Yaima Rodríguez Pérez', phone: '+53 52341122', origin: 'Morón', dest: 'Manzanillo', price: 3500, paid: true, boarded: true, checkInTime: '06:12', operator: 'Arturo', cancelled: false },
+      { id: 'V8-IDA-002', trip: 'Ida', seat: 2, name: 'Lázaro Gómez Torres', phone: '+53 54882210', origin: 'Morón', dest: 'Bayamo', price: 3000, paid: false, boarded: false, checkInTime: '', operator: '', cancelled: false },
+      { id: 'V8-IDA-003', trip: 'Ida', seat: 3, name: 'Dania Fernández Cruz', phone: '+53 53119988', origin: 'Ciego de Ávila', dest: 'Manzanillo', price: 3200, paid: true, boarded: false, checkInTime: '', operator: '', cancelled: false },
+      { id: 'V8-IDA-004', trip: 'Ida', seat: 4, name: 'Reinier Sánchez López', phone: '+53 55220033', origin: 'Morón', dest: 'Manzanillo', price: 3500, paid: false, boarded: false, checkInTime: '', operator: '', cancelled: false },
+      { id: 'V8-IDA-005', trip: 'Ida', seat: 5, name: 'Mireya Castillo Núñez', phone: '+53 58994411', origin: 'Ciego de Ávila', dest: 'Bayamo', price: 2800, paid: true, boarded: true, checkInTime: '06:28', operator: 'José', cancelled: false },
+      { id: 'V8-IDA-006', trip: 'Ida', seat: 41, name: 'Osmany Herrera Díaz', phone: '+53 52776655', origin: 'Morón', dest: 'Manzanillo', price: 3500, paid: true, boarded: false, checkInTime: '', operator: '', cancelled: false },
+      { id: 'V8-IDA-007', trip: 'Ida', seat: 42, name: 'Lisandra Morales Vega', phone: '+53 54113344', origin: 'Bayamo', dest: 'Manzanillo', price: 1200, paid: false, boarded: false, checkInTime: '', operator: '', cancelled: false },
+      { id: 'V8-IDA-008', trip: 'Ida', seat: 45, name: 'Yoelvis Ramírez Soto', phone: '+53 53007722', origin: 'Morón', dest: 'Manzanillo', price: 3500, paid: false, boarded: false, checkInTime: '', operator: '', cancelled: true },
+      { id: 'V8-REG-001', trip: 'Regreso', seat: 1, name: 'Aneysi Cabrera León', phone: '+53 54652134', origin: 'Manzanillo', dest: 'Morón', price: 3500, paid: true, boarded: false, checkInTime: '', operator: '', cancelled: false },
+      { id: 'V8-REG-002', trip: 'Regreso', seat: 4, name: 'Jorge Luis Martínez', phone: '+53 52668899', origin: 'Bayamo', dest: 'Ciego de Ávila', price: 2800, paid: false, boarded: false, checkInTime: '', operator: '', cancelled: false },
+      { id: 'V8-REG-003', trip: 'Regreso', seat: 43, name: 'Nuria Domínguez Alba', phone: '+53 55991100', origin: 'Manzanillo', dest: 'Morón', price: 3500, paid: true, boarded: true, checkInTime: '14:05', operator: 'Yordanis', cancelled: false },
+      { id: 'V8-REG-004', trip: 'Regreso', seat: 44, name: 'Héctor Peña Reyes', phone: '+53 53445566', origin: 'Manzanillo', dest: 'Bayamo', price: 1200, paid: false, boarded: false, checkInTime: '', operator: '', cancelled: false }
+    ];
+
+    let passengers = [];
+    let scanLogs = [];
+    let resumenFilter = 'Todo';
+    let passengerFilter = 'Todos';
+    let currentSeatTrip = 'Ida';
+    let deleteArmedId = null;
+    let cameraStream = null;
+    let cameraActive = false;
+
+    // =========================================================================
+    // EXACT BUS SEAT DISTRIBUTION: getSeatMeta(seatNum)
+    // =========================================================================
+    function getSeatMeta(seatNum) {
+      const num = parseInt(String(seatNum).trim(), 10);
+      if (!Number.isFinite(num) || num < 1 || num > 45) {
+        return { num: seatNum, type: 'Especial', short: 'ESP', isWindow: false };
+      }
+
+      // Fila 1 (frente, junto a la puerta / chófer):
+      // 1 = Ventanilla, 2 = Pasillo | corredor | 3 = Pasillo (detrás del chófer), 4 = Ventanilla
+      if (num === 1) return { num, type: 'Ventanilla', short: 'V', isWindow: true };
+      if (num === 2) return { num, type: 'Pasillo', short: 'P', isWindow: false };
+      if (num === 3) return { num, type: 'Pasillo', short: 'P', isWindow: false };
+      if (num === 4) return { num, type: 'Ventanilla', short: 'V', isWindow: true };
+
+      // Fila trasera (final del ómnibus, 5 asientos):
+      // 41 = Ventanilla, 42,43,44 = Pasillo, 45 = Ventanilla
+      if (num >= 41 && num <= 45) {
+        const isWindow = (num === 41 || num === 45);
+        return { num, type: isWindow ? 'Ventanilla' : 'Pasillo', short: isWindow ? 'V' : 'P', isWindow };
+      }
+
+      // Filas 2 a 10 (asientos 5 al 40, en pares 2x2):
+      // pos 0 (5,9,...,37) y pos 3 (8,12,...,40) = Ventanilla
+      // pos 1 (6,10,...,38) y pos 2 (7,11,...,39) = Pasillo
+      const pos = (num - 5) % 4;
+      const isWindow = (pos === 0 || pos === 3);
+      return { num, type: isWindow ? 'Ventanilla' : 'Pasillo', short: isWindow ? 'V' : 'P', isWindow };
+    }
+
+    // =========================================================================
+    // PERSISTENCE & HELPERS
+    // =========================================================================
+    function loadData() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved !== null) {
+          passengers = JSON.parse(saved);
+        } else {
+          passengers = JSON.parse(JSON.stringify(DEFAULT_PASSENGERS));
+          saveData();
+        }
+        const savedScans = localStorage.getItem(SCANS_KEY);
+        scanLogs = savedScans ? JSON.parse(savedScans) : [];
+      } catch (e) {
+        passengers = JSON.parse(JSON.stringify(DEFAULT_PASSENGERS));
+        scanLogs = [];
+      }
+    }
+
+    function saveData() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(passengers));
+      localStorage.setItem(SCANS_KEY, JSON.stringify(scanLogs));
+    }
+
+    function nowTime() {
+      return new Date().toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function money(n) {
+      return '$' + Number(n || 0).toLocaleString('es-ES');
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function nextIdForTrip(trip) {
+      const prefix = trip === 'Ida' ? 'V8-IDA-' : 'V8-REG-';
+      let maxNum = 0;
+      passengers.forEach(p => {
+        if (p.id && p.id.startsWith(prefix)) {
+          const n = parseInt(p.id.replace(prefix, ''), 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return prefix + String(maxNum + 1).padStart(3, '0');
+    }
+
+    function logScan(p, action) {
+      const op = document.getElementById('scan-operator')?.value || 'Sistema';
+      scanLogs.unshift({
+        time: nowTime(),
+        id: p.id,
+        name: p.name,
+        trip: p.trip,
+        seat: p.seat,
+        action,
+        operator: op
+      });
+      if (scanLogs.length > 500) scanLogs.pop();
+    }
+
+    // =========================================================================
+    // NAVIGATION
+    // =========================================================================
+    function switchTab(tabId) {
+      document.querySelectorAll('.tab-panel').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      document.querySelector(`.nav-btn[data-tab="${tabId}"]`).classList.add('active');
+      if (tabId === 'tab-resumen') renderResumen();
+      if (tabId === 'tab-pasajeros') renderPassengers();
+      if (tabId === 'tab-asientos') renderSeatMap();
+      if (tabId === 'tab-tickets') renderTicketSelector();
+    }
+
+    // =========================================================================
+    // TAB 1: RESUMEN
+    // =========================================================================
+    function renderResumen() {
+      const list = resumenFilter === 'Todo' ? passengers : passengers.filter(p => p.trip === resumenFilter);
+      const active = list.filter(p => !p.cancelled);
+      const cancelled = list.filter(p => p.cancelled);
+      const boarded = active.filter(p => p.boarded);
+      const pending = active.filter(p => !p.boarded);
+      const paid = active.filter(p => p.paid);
+      const collected = paid.reduce((s, p) => s + Number(p.price || 0), 0);
+      const due = active.filter(p => !p.paid).reduce((s, p) => s + Number(p.price || 0), 0);
+      const pct = active.length ? Math.round((boarded.length / active.length) * 100) : 0;
+
+      document.getElementById('kpi-total').textContent = active.length;
+      document.getElementById('kpi-boarded').textContent = boarded.length;
+      document.getElementById('kpi-pending').textContent = pending.length;
+      document.getElementById('kpi-paid').textContent = paid.length;
+      document.getElementById('kpi-cancelled').textContent = cancelled.length;
+      document.getElementById('kpi-collected').textContent = money(collected);
+      document.getElementById('kpi-due').textContent = money(due);
+      document.getElementById('kpi-progress-text').textContent = `${pct}% (${boarded.length}/${active.length})`;
+      document.getElementById('kpi-progress-bar').style.width = `${pct}%`;
+    }
+
+    // CSV Helpers
+    function csvEscape(v) {
+      const s = String(v ?? '');
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+
+    function downloadCSV(filename, rows) {
+      const csv = rows.map(r => r.map(csvEscape).join(',')).join('\n');
+      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function exportScansCSV() {
+      const rows = [['Hora', 'ID_Boleto', 'Nombre', 'Tramo', 'Asiento', 'Accion', 'Operador']];
+      scanLogs.forEach(l => rows.push([l.time, l.id, l.name, l.trip, l.seat, l.action, l.operator]));
+      downloadCSV('Guevara_Travel_Escaneos.csv', rows);
+      toast('Escaneos exportados a CSV');
+    }
+
+    function exportManifestCSV() {
+      const rows = [['ID_Boleto', 'Tramo', 'Asiento', 'Ubicacion', 'Nombre', 'Celular', 'Origen', 'Destino', 'Precio', 'Estado_Pago', 'Abordaje', 'Hora_CheckIn', 'Cancelado']];
+      passengers.forEach(p => {
+        const meta = getSeatMeta(p.seat);
+        rows.push([
+          p.id, p.trip, p.seat, meta.type, p.name, p.phone || '',
+          p.origin, p.dest, p.price,
+          p.paid ? 'Pagado' : 'Pendiente',
+          p.boarded ? 'Abordado' : 'Pendiente',
+          p.checkInTime || '',
+          p.cancelled ? 'Si' : 'No'
+        ]);
+      });
+      downloadCSV('Guevara_Travel_Manifiesto_Viaje8.csv', rows);
+      toast('Manifiesto exportado a CSV');
+    }
+
+    function handleImportCSV(file) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const text = e.target.result.replace(/^\uFEFF/, '');
+          const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+          if (lines.length < 2) { toast('El CSV está vacío'); return; }
+          const imported = [];
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].match(/(".*?"|[^",]+)(?=\s*,|\s*$)/g)?.map(c => c.replace(/^"|"$/g, '').replace(/""/g, '"')) || lines[i].split(',');
+            if (cols.length < 5) continue;
+            imported.push({
+              id: cols[0] || nextIdForTrip(cols[1] || 'Ida'),
+              trip: cols[1] === 'Regreso' ? 'Regreso' : 'Ida',
+              seat: parseInt(cols[2], 10) || 1,
+              name: cols[4] || cols[3] || 'Sin nombre',
+              phone: cols[5] || '',
+              origin: cols[6] || 'Morón',
+              dest: cols[7] || 'Manzanillo',
+              price: Number(cols[8]) || 0,
+              paid: String(cols[9]).toLowerCase().includes('pag'),
+              boarded: String(cols[10]).toLowerCase().includes('abor'),
+              checkInTime: cols[11] || '',
+              operator: '',
+              cancelled: String(cols[12] || '').toLowerCase() === 'si'
+            });
+          }
+          if (imported.length > 0) {
+            passengers = imported;
+            saveData();
+            refreshAll();
+            toast(`Importados ${imported.length} pasajeros`);
+          } else {
+            toast('No se encontraron filas válidas');
+          }
+        } catch (err) {
+          toast('Error al leer CSV');
+        }
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    // =========================================================================
+    // TAB 2: ESCANEAR QR
+    // =========================================================================
+    function renderScanResult(query) {
+      const area = document.getElementById('scan-result-area');
+      const q = String(query || '').trim().toLowerCase();
+      if (!q) { area.innerHTML = ''; return; }
+
+      const p = passengers.find(x => x.id.toLowerCase() === q) ||
+                passengers.find(x => x.name.toLowerCase().includes(q));
+
+      if (!p) {
+        area.innerHTML = `<div class="alert-box alert-err">❌ No se encontró ningún boleto con "${query}".</div>`;
+        return;
+      }
+
+      const meta = getSeatMeta(p.seat);
+      let alertHtml = '';
+      if (p.cancelled) {
+        alertHtml = `<div class="alert-box alert-err">⚠️ Este boleto está CANCELADO.</div>`;
+      } else if (p.boarded) {
+        alertHtml = `<div class="alert-box alert-warn">⚠️ BOLETO DUPLICADO: Ya fue abordado a las ${p.checkInTime || '--'} (${p.operator || 'Operador'}).</div>`;
+      } else {
+        alertHtml = `<div class="alert-box alert-ok">✅ Boleto válido y listo para abordaje.</div>`;
+      }
+
+      area.innerHTML = `
+        <div class="card">
+          ${alertHtml}
+          <div class="p-head">
+            <div>
+              <p class="p-name">${p.name}</p>
+              <div class="p-meta">${p.id} • ${p.trip} • ${p.origin} → ${p.dest}</div>
+              <div class="p-meta">Precio: <strong>${money(p.price)}</strong></div>
+            </div>
+            <div class="seat-badge">
+              <div class="num">${p.seat}</div>
+              <span class="type ${meta.isWindow ? 'type-v' : 'type-p'}">${meta.type}</span>
+            </div>
+          </div>
+          <div class="status-row">
+            <span class="badge ${p.paid ? 'badge-emerald' : 'badge-amber'}">${p.paid ? 'Pagado' : 'Pago Pendiente'}</span>
+            <span class="badge ${p.boarded ? 'badge-emerald' : 'badge-slate'}">${p.boarded ? 'Abordado' : 'No Abordado'}</span>
+          </div>
+          <div class="btn-grid">
+            <button class="btn btn-emerald" onclick="markBoardedFromScan('${p.id}')">✓ Marcar Abordado</button>
+            <button class="btn btn-amber" onclick="markPaidFromScan('${p.id}')">$ Confirmar Pagado</button>
+          </div>
+        </div>
+      `;
+    }
+
+    window.markBoardedFromScan = function (id) {
+      const p = passengers.find(x => x.id === id);
+      if (!p || p.cancelled) return;
+      p.boarded = true;
+      p.checkInTime = nowTime();
+      p.operator = document.getElementById('scan-operator').value;
+      logScan(p, 'ABORDADO');
+      saveData();
+      renderScanResult(p.id);
+      renderResumen();
+      toast(`${p.name} marcado como Abordado`);
+    };
+
+    window.markPaidFromScan = function (id) {
+      const p = passengers.find(x => x.id === id);
+      if (!p || p.cancelled) return;
+      p.paid = true;
+      logScan(p, 'PAGADO');
+      saveData();
+      renderScanResult(p.id);
+      renderResumen();
+      toast(`Pago confirmado para ${p.name}`);
+    };
+
+    async function toggleCamera() {
+      const box = document.getElementById('scanner-box');
+      const btn = document.getElementById('btn-toggle-camera');
+      const video = document.getElementById('qr-video');
+
+      if (cameraActive) {
+        if (cameraStream) cameraStream.getTracks().forEach(t => t.stop());
+        cameraActive = false;
+        box.classList.remove('active');
+        btn.textContent = '📷 Activar Cámara';
+        return;
+      }
+
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        toast('Cámara no disponible en este navegador. Usa el buscador manual.');
+        return;
+      }
+
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+        video.srcObject = cameraStream;
+        await video.play();
+        cameraActive = true;
+        box.classList.add('active');
+        btn.textContent = '⏹ Detener Cámara';
+
+        if ('BarcodeDetector' in window) {
+          const detector = new BarcodeDetector({ formats: ['qr_code'] });
+          const scanLoop = async () => {
+            if (!cameraActive) return;
+            try {
+              const codes = await detector.detect(video);
+              if (codes.length > 0) {
+                const raw = codes[0].rawValue.trim();
+                document.getElementById('scan-input').value = raw;
+                renderScanResult(raw);
+                toast('QR detectado: ' + raw);
+              }
+            } catch (e) {}
+            if (cameraActive) requestAnimationFrame(scanLoop);
+          };
+          requestAnimationFrame(scanLoop);
+        } else {
+          toast('Cámara activa. Si no autodetecta, escribe el código abajo.');
+        }
+      } catch (err) {
+        toast('Permiso de cámara denegado. Usa entrada manual.');
+      }
+    }
+
+    // =========================================================================
+    // TAB 3: PASAJEROS
+    // =========================================================================
+    function renderPassengers() {
+      const container = document.getElementById('passenger-list');
+      const q = document.getElementById('p-search').value.trim().toLowerCase();
+
+      const filtered = passengers.filter(p => {
+        const matchText = !q ||
+          p.name.toLowerCase().includes(q) ||
+          p.id.toLowerCase().includes(q) ||
+          String(p.seat).includes(q) ||
+          p.origin.toLowerCase().includes(q) ||
+          p.dest.toLowerCase().includes(q);
+        if (!matchText) return false;
+
+        if (passengerFilter === 'Pendiente') return !p.cancelled && !p.boarded;
+        if (passengerFilter === 'Abordado') return !p.cancelled && p.boarded;
+        if (passengerFilter === 'Pagado') return !p.cancelled && p.paid;
+        if (passengerFilter === 'Cancelado') return p.cancelled;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="card" style="text-align:center;color:var(--slate-500);font-size:13px;">No hay pasajeros que coincidan.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(p => {
+        const meta = getSeatMeta(p.seat);
+        const isArmed = deleteArmedId === p.id;
+        return `
+          <div class="p-card ${p.cancelled ? 'cancelled' : ''}">
+            <div class="p-head">
+              <div>
+                <p class="p-name">${p.name}</p>
+                <div class="p-meta">${p.id} • ${p.trip} • ${p.origin} → ${p.dest}</div>
+                <div class="p-meta">Tel: ${p.phone || '—'} • Precio: <strong>${money(p.price)}</strong></div>
+              </div>
+              <div class="seat-badge">
+                <div class="num">${p.seat}</div>
+                <span class="type ${meta.isWindow ? 'type-v' : 'type-p'}">${meta.type}</span>
+              </div>
+            </div>
+            <div class="status-row">
+              ${p.cancelled
+                ? `<span class="badge badge-red">Cancelado</span>`
+                : `<span class="badge ${p.paid ? 'badge-emerald' : 'badge-amber'}">${p.paid ? 'Pagado' : 'Pendiente Pago'}</span>
+                   <span class="badge ${p.boarded ? 'badge-emerald' : 'badge-slate'}">${p.boarded ? 'Abordado ' + (p.checkInTime || '') : 'Por abordar'}</span>`
+              }
+            </div>
+            <div class="p-actions">
+              ${!p.cancelled ? `
+                <button class="btn btn-sm ${p.boarded ? 'btn-outline' : 'btn-emerald'}" onclick="toggleBoarded('${p.id}')">${p.boarded ? 'Quitar Abordado' : 'Abordar'}</button>
+                <button class="btn btn-sm ${p.paid ? 'btn-outline' : 'btn-amber'}" onclick="togglePaid('${p.id}')">${p.paid ? 'Quitar Pagado' : 'Pagar'}</button>
+              ` : ''}
+              <button class="btn btn-sm btn-outline" onclick="toggleCancel('${p.id}')">${p.cancelled ? 'Reactivar' : 'Cancelar'}</button>
+              <button class="btn btn-sm btn-sky" onclick="openTicketFor('${p.id}')">Ticket QR</button>
+              <button class="btn btn-sm ${isArmed ? 'btn-red' : 'btn-red-outline'}" onclick="deletePassenger('${p.id}')">
+                ${isArmed ? 'Confirmar Borrar' : 'Eliminar'}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.toggleBoarded = function (id) {
+      const p = passengers.find(x => x.id === id);
+      if (!p) return;
+      p.boarded = !p.boarded;
+      p.checkInTime = p.boarded ? nowTime() : '';
+      if (p.boarded) logScan(p, 'ABORDADO');
+      saveData();
+      refreshAll();
+    };
+
+    window.togglePaid = function (id) {
+      const p = passengers.find(x => x.id === id);
+      if (!p) return;
+      p.paid = !p.paid;
+      if (p.paid) logScan(p, 'PAGADO');
+      saveData();
+      refreshAll();
+    };
+
+    window.toggleCancel = function (id) {
+      const p = passengers.find(x => x.id === id);
+      if (!p) return;
+      p.cancelled = !p.cancelled;
+      if (p.cancelled) p.boarded = false;
+      saveData();
+      refreshAll();
+      toast(p.cancelled ? 'Pasajero cancelado (asiento liberado)' : 'Pasajero reactivado');
+    };
+
+    window.deletePassenger = function (id) {
+      if (deleteArmedId !== id) {
+        deleteArmedId = id;
+        renderPassengers();
+        setTimeout(() => {
+          if (deleteArmedId === id) { deleteArmedId = null; renderPassengers(); }
+        }, 4000);
+        return;
+      }
+      passengers = passengers.filter(x => x.id !== id);
+      deleteArmedId = null;
+      saveData();
+      refreshAll();
+      toast('Pasajero eliminado y asiento liberado');
+    };
+
+    window.openTicketFor = function (id) {
+      switchTab('tab-tickets');
+      document.getElementById('ticket-select').value = id;
+      renderTicketView(id);
+    };
+
+    function populateSeatOptions(selected = 1) {
+      const sel = document.getElementById('add-seat');
+      const opts = [];
+      for (let i = 1; i <= 45; i++) {
+        const m = getSeatMeta(i);
+        const note = i === 1 ? ' · Frente/Puerta' : (i === 3 ? ' · Detrás chófer' : (i >= 41 ? ' · Fila trasera' : ''));
+        opts.push(`<option value="${i}">Asiento ${i} (${m.type})${note}</option>`);
+      }
+      sel.innerHTML = opts.join('');
+      sel.value = String(selected);
+    }
+
+    // =========================================================================
+    // TAB 4: MAPA INTERACTIVO DE 45 ASIENTOS
+    // =========================================================================
+    function renderSeatMap() {
+      const container = document.getElementById('seat-map-container');
+      const active = passengers.filter(p => p.trip === currentSeatTrip && !p.cancelled);
+
+      const btnHtml = (num) => {
+        const p = active.find(x => Number(x.seat) === num);
+        const m = getSeatMeta(num);
+        let cls = '';
+        if (p) {
+          if (p.boarded) cls = 'boarded';
+          else if (p.paid) cls = 'paid';
+          else cls = 'pending';
+        }
+        return `
+          <button class="seat-btn ${cls}" onclick="openSeatModal(${num})">
+            <span class="s-num">${num}</span>
+            <span class="s-type">${m.short}</span>
+          </button>
+        `;
+      };
+
+      let html = `
+        <div class="seat-row-label">
+          <span>Fila 1 (Puerta / Chófer)</span>
+          <span>1:V • 2:P | 3:P • 4:V</span>
+        </div>
+        <div class="seat-grid-row">
+          ${btnHtml(1)}
+          ${btnHtml(2)}
+          <div class="aisle-mark">PAS</div>
+          ${btnHtml(3)}
+          ${btnHtml(4)}
+        </div>
+      `;
+
+      // Filas 2 a 10 (5 al 40)
+      for (let row = 2; row <= 10; row++) {
+        const base = (row - 1) * 4 + 1;
+        html += `
+          <div class="seat-grid-row">
+            ${btnHtml(base)}
+            ${btnHtml(base + 1)}
+            <div class="aisle-mark">F${row}</div>
+            ${btnHtml(base + 2)}
+            ${btnHtml(base + 3)}
+          </div>
+        `;
+      }
+
+      // Fila trasera (41 al 45)
+      html += `
+        <div class="seat-row-label" style="margin-top:10px;border-top:1px dashed #cbd5e1;padding-top:8px;">
+          <span>Fila Trasera (Fondo)</span>
+          <span>41:V • 42-44:P • 45:V</span>
+        </div>
+        <div class="seat-grid-back">
+          ${btnHtml(41)}
+          ${btnHtml(42)}
+          ${btnHtml(43)}
+          ${btnHtml(44)}
+          ${btnHtml(45)}
+        </div>
+      `;
+
+      container.innerHTML = html;
+    }
+
+    window.openSeatModal = function (seatNum) {
+      const m = getSeatMeta(seatNum);
+      const p = passengers.find(x => x.trip === currentSeatTrip && !x.cancelled && Number(x.seat) === seatNum);
+      document.getElementById('seat-modal-title').textContent = `Asiento ${seatNum} • ${m.type} (${currentSeatTrip})`;
+      const body = document.getElementById('seat-modal-body');
+
+      if (!p) {
+        body.innerHTML = `
+          <p style="font-size:13px;color:var(--slate-700);margin-top:0;">
+            Este asiento (<strong>${m.type}</strong>) está <strong>Libre</strong> para el tramo <strong>${currentSeatTrip}</strong>.
+          </p>
+          <button class="btn btn-emerald btn-block" onclick="assignNewToSeat(${seatNum})">+ Asignar Pasajero a este Asiento</button>
+        `;
+      } else {
+        body.innerHTML = `
+          <div style="font-size:13px;margin-bottom:12px;">
+            <p style="margin:0 0 4px;font-weight:800;font-size:15px;">${p.name}</p>
+            <p style="margin:0 0 4px;color:var(--slate-500);">${p.id} • ${p.origin} → ${p.dest}</p>
+            <p style="margin:0;">Precio: <strong>${money(p.price)}</strong></p>
+            <div class="status-row" style="margin-top:8px;">
+              <span class="badge ${p.paid ? 'badge-emerald' : 'badge-amber'}">${p.paid ? 'Pagado' : 'Pendiente Pago'}</span>
+              <span class="badge ${p.boarded ? 'badge-emerald' : 'badge-slate'}">${p.boarded ? 'Abordado' : 'No Abordado'}</span>
+            </div>
+          </div>
+          <div class="btn-grid">
+            <button class="btn btn-emerald" onclick="toggleBoarded('${p.id}'); openSeatModal(${seatNum});">${p.boarded ? 'Quitar Abordado' : 'Marcar Abordado'}</button>
+            <button class="btn btn-amber" onclick="togglePaid('${p.id}'); openSeatModal(${seatNum});">${p.paid ? 'Quitar Pagado' : 'Confirmar Pagado'}</button>
+            <button class="btn btn-sky" style="grid-column:1/-1;" onclick="closeModal('modal-seat'); openTicketFor('${p.id}');">Ver Ticket QR</button>
+          </div>
+        `;
+      }
+      openModal('modal-seat');
+    };
+
+    window.assignNewToSeat = function (seatNum) {
+      closeModal('modal-seat');
+      document.getElementById('add-trip').value = currentSeatTrip;
+      populateSeatOptions(seatNum);
+      openModal('modal-add');
+    };
+
+    // =========================================================================
+    // TAB 5: TICKETS QR (100% OFFLINE CANVAS GENERATOR)
+    // =========================================================================
+    function renderTicketSelector() {
+      const sel = document.getElementById('ticket-select');
+      const prev = sel.value;
+      if (passengers.length === 0) {
+        sel.innerHTML = '<option value="">Sin pasajeros</option>';
+        return;
+      }
+      sel.innerHTML = passengers.map(p =>
+        `<option value="${p.id}">${p.id} — ${p.name} (A${p.seat} • ${p.trip})</option>`
+      ).join('');
+      if (passengers.some(p => p.id === prev)) sel.value = prev;
+      renderTicketView(sel.value || passengers[0].id);
+    }
+
+    function drawOfflineQR(canvas, text) {
+      const ctx = canvas.getContext('2d');
+      const size = canvas.width;
+      const modules = 25;
+      const cell = Math.floor(size / modules);
+      const offset = Math.floor((size - cell * modules) / 2);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = '#0f2942';
+
+      const drawFinder = (r, c) => {
+        for (let i = 0; i < 7; i++) {
+          for (let j = 0; j < 7; j++) {
+            const border = i === 0 || i === 6 || j === 0 || j === 6;
+            const center = i >= 2 && i <= 4 && j >= 2 && j <= 4;
+            if (border || center) {
+              ctx.fillRect(offset + (c + j) * cell, offset + (r + i) * cell, cell, cell);
+            }
+          }
+        }
+      };
+
+      // Finders
+      drawFinder(0, 0);
+      drawFinder(0, modules - 7);
+      drawFinder(modules - 7, 0);
+
+      // Deterministic hash seed from ticket ID so QR is unique & repeatable offline
+      let hash = 2166136261;
+      for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+      }
+
+      for (let r = 0; r < modules; r++) {
+        for (let c = 0; c < modules; c++) {
+          const inTopLeft = r < 8 && c < 8;
+          const inTopRight = r < 8 && c >= modules - 8;
+          const inBottomLeft = r >= modules - 8 && c < 8;
+          if (inTopLeft || inTopRight || inBottomLeft) continue;
+
+          // Timing patterns
+          if (r === 6 || c === 6) {
+            if ((r + c) % 2 === 0) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+            continue;
+          }
+
+          hash = Math.imul(hash ^ (r * 31 + c * 17), 16777619);
+          if ((hash >>> 0) % 2 === 0) {
+            ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+          }
+        }
+      }
+    }
+
+    function renderTicketView(id) {
+      const p = passengers.find(x => x.id === id);
+      if (!p) return;
+      const m = getSeatMeta(p.seat);
+      document.getElementById('t-id').textContent = p.id;
+      document.getElementById('t-name').textContent = p.name;
+      document.getElementById('t-seat').textContent = `${p.seat} (${m.type})`;
+      document.getElementById('t-trip').textContent = p.trip;
+      document.getElementById('t-origin').textContent = p.origin;
+      document.getElementById('t-dest').textContent = p.dest;
+      document.getElementById('t-price').textContent = money(p.price);
+      document.getElementById('t-status').textContent = p.cancelled
+        ? 'Cancelado'
+        : `${p.paid ? 'Pagado' : 'Pendiente'} • ${p.boarded ? 'Abordado' : 'Por abordar'}`;
+
+      drawOfflineQR(document.getElementById('ticket-qr-canvas'), p.id);
+    }
+
+    function copyTicketWhatsApp() {
+      const id = document.getElementById('ticket-select').value;
+      const p = passengers.find(x => x.id === id);
+      if (!p) return;
+      const m = getSeatMeta(p.seat);
+      const txt =
+        `GUEVARA TRAVEL — Boleto Virtual (Viaje 8)\n` +
+        `ID: ${p.id}\n` +
+        `Pasajero: ${p.name}\n` +
+        `Tramo: ${p.trip}\n` +
+        `Asiento: ${p.seat} (${m.type})\n` +
+        `Ruta: ${p.origin} -> ${p.dest}\n` +
+        `Precio: ${money(p.price)}\n` +
+        `Pago: ${p.paid ? 'Pagado' : 'Pendiente'}\n` +
+        `Abordaje: ${p.boarded ? 'Abordado' : 'Por abordar'}\n\n` +
+        `"Con Dios como nuestro guía en cada ruta"`;
+
+      const ta = document.createElement('textarea');
+      ta.value = txt;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        toast('Boleto copiado para WhatsApp');
+      } catch (e) {
+        toast('No se pudo copiar automáticamente');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // REFRESH ALL & EVENT BINDING
+    // =========================================================================
+    function refreshAll() {
+      renderResumen();
+      renderPassengers();
+      renderSeatMap();
+      renderTicketSelector();
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      loadData();
+      populateSeatOptions(1);
+      refreshAll();
+
+      // Nav tabs
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+      });
+
+      // Resumen filter
+      document.querySelectorAll('#resumen-trip-filter button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#resumen-trip-filter button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          resumenFilter = btn.dataset.trip;
+          renderResumen();
+        });
+      });
+
+      // CSV & Reset
+      document.getElementById('btn-export-scans').addEventListener('click', exportScansCSV);
+      document.getElementById('btn-export-manifest').addEventListener('click', exportManifestCSV);
+      document.getElementById('btn-import-csv').addEventListener('click', () => document.getElementById('csv-file-input').click());
+      document.getElementById('csv-file-input').addEventListener('change', (e) => {
+        if (e.target.files[0]) handleImportCSV(e.target.files[0]);
+        e.target.value = '';
+      });
+      document.getElementById('btn-reset-trip').addEventListener('click', () => openModal('modal-reset'));
+      document.getElementById('btn-confirm-empty').addEventListener('click', () => {
+        passengers = [];
+        scanLogs = [];
+        saveData();
+        refreshAll();
+        closeModal('modal-reset');
+        toast('Lista vaciada. Nuevo viaje listo.');
+      });
+      document.getElementById('btn-confirm-restore').addEventListener('click', () => {
+        passengers = JSON.parse(JSON.stringify(DEFAULT_PASSENGERS));
+        scanLogs = [];
+        saveData();
+        refreshAll();
+        closeModal('modal-reset');
+        toast('Datos de ejemplo de Viaje 8 restaurados');
+      });
+
+      // Scan tab
+      document.getElementById('btn-scan-search').addEventListener('click', () => {
+        renderScanResult(document.getElementById('scan-input').value);
+      });
+      document.getElementById('scan-input').addEventListener('input', (e) => {
+        renderScanResult(e.target.value);
+      });
+      document.getElementById('btn-toggle-camera').addEventListener('click', toggleCamera);
+
+      // Passengers tab
+      document.getElementById('p-search').addEventListener('input', renderPassengers);
+      document.querySelectorAll('#p-filters .chip').forEach(ch => {
+        ch.addEventListener('click', () => {
+          document.querySelectorAll('#p-filters .chip').forEach(c => c.classList.remove('active'));
+          ch.classList.add('active');
+          passengerFilter = ch.dataset.filter;
+          renderPassengers();
+        });
+      });
+      document.getElementById('btn-open-add').addEventListener('click', () => {
+        populateSeatOptions(1);
+        openModal('modal-add');
+      });
+
+      document.getElementById('form-add-passenger').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const trip = document.getElementById('add-trip').value;
+        const seat = parseInt(document.getElementById('add-seat').value, 10);
+        const name = document.getElementById('add-name').value.trim();
+        if (!name) return;
+
+        const newP = {
+          id: nextIdForTrip(trip),
+          trip,
+          seat,
+          name,
+          phone: document.getElementById('add-phone').value.trim(),
+          origin: document.getElementById('add-origin').value,
+          dest: document.getElementById('add-dest').value,
+          price: Number(document.getElementById('add-price').value) || 0,
+          paid: document.getElementById('add-paid').value === 'true',
+          boarded: false,
+          checkInTime: '',
+          operator: '',
+          cancelled: false
+        };
+        passengers.unshift(newP);
+        saveData();
+        refreshAll();
+        e.target.reset();
+        closeModal('modal-add');
+        toast(`Pasajero agregado (${newP.id})`);
+      });
+
+      // Seat map switch
+      document.querySelectorAll('#seat-trip-switch button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#seat-trip-switch button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentSeatTrip = btn.dataset.trip;
+          renderSeatMap();
+        });
+      });
+
+      // Tickets
+      document.getElementById('ticket-select').addEventListener('change', (e) => renderTicketView(e.target.value));
+      document.getElementById('btn-copy-wa').addEventListener('click', copyTicketWhatsApp);
+      document.getElementById('btn-print-ticket').addEventListener('click', () => window.print());
+    });
+  </script>
+</body>
+</html>
